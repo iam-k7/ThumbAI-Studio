@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv
+
+# Local environment
+.env
+
+# Model and generated output artifacts
+outputs/thumbnails/*
+!outputs/thumbnails/.gitkeep
+huggingface_cache/
