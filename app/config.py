@@ -16,14 +16,6 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("APP_NAME", "AI_THUMBNAIL_APP_NAME"),
     )
 
-    # ── Gemini (text prompt optimizer) ─────────────────────
-    gemini_api_key: str | None = Field(
-        default=None,
-        validation_alias=AliasChoices("GEMINI_API_KEY", "AI_THUMBNAIL_GEMINI_API_KEY"),
-    )
-    # Text model for prompt generation
-    gemini_model: str = Field(default="gemini-2.5-flash")
-    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
 
     # ── Hugging Face ───────────────────────────────────────────────────────────
     hf_token: str | None = Field(
@@ -79,8 +71,6 @@ class Settings(BaseSettings):
     # ── Validators ─────────────────────────────────────────────────────────────
     @field_validator(
         "app_name",
-        "gemini_model",
-        "gemini_base_url",
         "hf_model",
         "hf_base_url",
         "ai_provider",

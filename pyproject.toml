@@ -1,7 +1,7 @@
 [project]
 name = "thumbai-studio"
 version = "2.0.0"
-description = "AI YouTube thumbnail generation studio — Gemini, HuggingFace, Replicate"
+description = "AI YouTube thumbnail generation studio"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

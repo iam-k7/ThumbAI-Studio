@@ -16,7 +16,7 @@ from typing import Literal
 
 from app.config import Settings
 from app.schemas.thumbnail import GenerateThumbnailRequest, GenerateThumbnailResponse
-from app.services.gemini_service import GeminiPromptService
+
 from app.services.huggingface_service import HuggingFaceThumbnailService
 from app.services.overlay_service import TextOverlayService
 from app.services.postprocess_service import PostProcessingService
@@ -33,7 +33,6 @@ class ThumbnailStudioService:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.style_service = StyleService()
-        self.prompt_optimizer = GeminiPromptService(settings, self.style_service)
         self.huggingface_service = HuggingFaceThumbnailService(settings)
         self.postprocessor = PostProcessingService(settings)
         self.overlay_service = TextOverlayService(settings)
@@ -52,12 +51,12 @@ class ThumbnailStudioService:
         """
         style_preset = self.style_service.get_style(request.style)
 
-        # Step 1: Optimize prompts via Gemini
-        prompt_result = await self.prompt_optimizer.generate_prompts(
-            user_prompt=request.prompt,
-            style_preset=style_preset,
-            sketch_b64=request.sketch_b64,
-        )
+        # Fallback to direct prompt usage with simple variation descriptions
+        prompts = [
+            f"{request.prompt}, {style_preset.prompt_enhancement}, close-up photography, detailed face",
+            f"{request.prompt}, {style_preset.prompt_enhancement}, medium shot, dynamic pose",
+            f"{request.prompt}, {style_preset.prompt_enhancement}, wide angle shot, environmental context"
+        ]
 
         # Provider is now solely huggingface
         images: list[str] = []
@@ -71,7 +70,7 @@ class ThumbnailStudioService:
                 index=idx,
                 sketch_b64=request.sketch_b64,
             )
-            for idx, prompt in enumerate(prompt_result.prompts[: self.settings.max_variations], start=1)
+            for idx, prompt in enumerate(prompts[: self.settings.max_variations], start=1)
         ]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -91,7 +90,7 @@ class ThumbnailStudioService:
                 "%d variation(s) failed: %s", len(failures), " | ".join(failures)
             )
 
-        all_warnings = list(prompt_result.warnings)
+        all_warnings = []
         if failures:
             all_warnings.append(
                 f"{len(failures)} of {len(tasks)} variation(s) could not be generated."
@@ -100,7 +99,7 @@ class ThumbnailStudioService:
         return GenerateThumbnailResponse(
             images=images,
             provider_used="huggingface",
-            prompt_provider=prompt_result.provider,
+            prompt_provider="direct",
             warnings=all_warnings,
         )
 

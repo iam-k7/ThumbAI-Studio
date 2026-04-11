@@ -71,7 +71,7 @@ async def generate_thumbnail(
     summary="Generate thumbnails with an optional sketch/photo reference (multipart)",
 )
 async def generate_thumbnail_with_sketch(
-    prompt: Annotated[str, Form(min_length=5, max_length=600)],
+    prompt: Annotated[str, Form(min_length=5, max_length=2000)],
     style: Annotated[str, Form()] = "social",
     provider: Annotated[str, Form()] = "huggingface",
     thumbnail_text: Annotated[str | None, Form()] = None,
@@ -81,8 +81,8 @@ async def generate_thumbnail_with_sketch(
     """
     Generate thumbnails with an optional sketch or reference photo.
 
-    The sketch is encoded as base64 and passed to the Gemini prompt optimizer
-    and (where supported) to the image generation provider as a composition guide.
+    The sketch is encoded as base64 and passed to the image generation provider
+    as a composition guide.
 
     **Form fields**:
     - `prompt` — describe the thumbnail idea

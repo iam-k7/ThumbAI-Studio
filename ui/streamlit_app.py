@@ -3,7 +3,6 @@ ThumbAI Studio — Streamlit Frontend v2.0
 =========================================
 Features:
   • Text prompt + style chips
-  • Provider selector (Auto / Gemini / HuggingFace / Replicate)
   • Optional thumbnail overlay text
   • Sketch upload — drag-and-drop zone
   • Camera capture tab (webcam / phone camera)
@@ -180,6 +179,14 @@ def inject_styles() -> None:
             flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 0.5rem;
+        }
+
+        /* ── Selected Style Button Override ── */
+        div[data-testid="stColumn"] > div > div > div > button[data-testid="baseButton-primary"] {
+            background: rgba(139, 92, 246, 0.4) !important;
+            border-color: rgba(139, 92, 246, 0.8) !important;
+            color: #fff !important;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5) !important;
         }
         div[data-testid="stColumn"] > div > div > div > button.stButton > button {
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -453,9 +460,7 @@ def render_sidebar() -> None:
         for entry in reversed(history[-MAX_HISTORY_SETS:]):
             imgs = entry.get("images", [])
             prompt_short = entry["prompt"][:55] + "…" if len(entry["prompt"]) > 55 else entry["prompt"]
-            provider_icon = {"gemini": "✨", "huggingface": "🤗", "replicate": "🔁"}.get(
-                entry.get("provider_used", ""), "⚡"
-            )
+            provider_icon = "🤗"
             st.markdown(
                 f"""
                 <div class="history-item">
@@ -491,8 +496,7 @@ def render_header(backend_ok: bool) -> None:
             <div class="thumb-title">ThumbAI Studio</div>
             <div class="thumb-subtitle">
                 Generate three distinct, click-driving YouTube thumbnail variations powered by
-                Gemini Imagen, HuggingFace FLUX, and Replicate SDXL — each with a unique
-                composition tailored exactly to your content.
+                HuggingFace FLUX — each with a unique composition tailored exactly to your content.
             </div>
             <div>
                 <span style="font-size:0.75rem;color:{status_color};padding:4px 10px;
@@ -516,8 +520,15 @@ def render_style_chips() -> str:
     cols = st.columns(len(STYLE_OPTIONS))
     for i, style in enumerate(STYLE_OPTIONS):
         label = f"{STYLE_EMOJIS[style]} {style.capitalize()}"
-        if cols[i].button(label, key=f"style_chip_{style}", use_container_width=True):
+        is_selected = st.session_state.selected_style == style
+        if cols[i].button(
+            label, 
+            type="primary" if is_selected else "secondary", 
+            key=f"style_chip_{style}", 
+            use_container_width=True
+        ):
             st.session_state.selected_style = style
+            st.rerun()
     return st.session_state.selected_style
 
 
@@ -536,7 +547,7 @@ def render_results(
     prompt_provider: str,
 ) -> None:
     # Meta bar
-    provider_icon = {"gemini": "✨", "huggingface": "🤗", "replicate": "🔁"}.get(provider_used, "⚡")
+    provider_icon = "🤗"
     st.markdown(
         f"""
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.4rem;
@@ -674,7 +685,7 @@ def main() -> None:
                         Ready to create viral thumbnails
                     </div>
                     <div style="font-size:0.875rem">
-                        Describe your video idea above, pick a style and provider, then hit Generate.
+                        Describe your video idea above, pick a style, then hit Generate.
                     </div>
                 </div>
                 """,
