@@ -564,9 +564,7 @@ def render_results(
         unsafe_allow_html=True,
     )
 
-    if warnings:
-        for w in warnings:
-            st.warning(f"⚠️ {w}")
+
 
     st.markdown(
         "<div style='font-size:0.72rem;letter-spacing:0.1em;color:#475569;"

@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     )
     hf_base_url: str = "https://router.huggingface.co/hf-inference/models"
 
+    # ── Ollama ─────────────────────────────────────────────────────────────────
+    ollama_model: str = Field(
+        default="phi3",
+        validation_alias=AliasChoices("OLLAMA_MODEL", "AI_THUMBNAIL_OLLAMA_MODEL"),
+    )
+
+
     # ── Provider routing ───────────────────────────────────────────────────────
     ai_provider: str = Field(
         default="huggingface",

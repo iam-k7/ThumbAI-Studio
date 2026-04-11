@@ -18,7 +18,8 @@ Create `.env` with the same keys shown in [`.env.example`](/d:/ThumbAI%20Studio/
 
 ```env
 HF_API_TOKEN=your_token
-HF_MODEL=black-forest-labs/FLUX.1-schnell
+HF_MODEL=black-forest-labs/FLUX.1-schnell   # for image generation
+AI_THUMBNAIL_OLLAMA_MODEL=phi3              # for prompt
 ```
 
 ## Run

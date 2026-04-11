@@ -21,6 +21,7 @@ from app.services.huggingface_service import HuggingFaceThumbnailService
 from app.services.overlay_service import TextOverlayService
 from app.services.postprocess_service import PostProcessingService
 from app.services.style_service import StylePreset, StyleService
+from app.services.ollama_service import OllamaService
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ class ThumbnailStudioService:
         self.huggingface_service = HuggingFaceThumbnailService(settings)
         self.postprocessor = PostProcessingService(settings)
         self.overlay_service = TextOverlayService(settings)
+        self.ollama_service = OllamaService(settings)
 
     # ── Public API ──────────────────────────────────────────────────────────────
 
@@ -51,12 +53,16 @@ class ThumbnailStudioService:
         """
         style_preset = self.style_service.get_style(request.style)
 
-        # Fallback to direct prompt usage with simple variation descriptions
-        prompts = [
-            f"{request.prompt}, {style_preset.prompt_enhancement}, close-up photography, detailed face",
-            f"{request.prompt}, {style_preset.prompt_enhancement}, medium shot, dynamic pose",
-            f"{request.prompt}, {style_preset.prompt_enhancement}, wide angle shot, environmental context"
-        ]
+        thumbnail_text = request.thumbnail_text
+        if not thumbnail_text:
+            extracted_text = await self.ollama_service.extract_thumbnail_text(request.prompt)
+            if extracted_text:
+                thumbnail_text = extracted_text
+
+        prompts = self.style_service.build_prompt_variations(
+            user_prompt=request.prompt,
+            style_preset=style_preset,
+        )
 
         # Provider is now solely huggingface
         images: list[str] = []
@@ -69,6 +75,7 @@ class ThumbnailStudioService:
                 style=style_preset.name,
                 index=idx,
                 sketch_b64=request.sketch_b64,
+                thumbnail_text=thumbnail_text,
             )
             for idx, prompt in enumerate(prompts[: self.settings.max_variations], start=1)
         ]
@@ -91,10 +98,6 @@ class ThumbnailStudioService:
             )
 
         all_warnings = []
-        if failures:
-            all_warnings.append(
-                f"{len(failures)} of {len(tasks)} variation(s) could not be generated."
-            )
 
         return GenerateThumbnailResponse(
             images=images,
@@ -111,6 +114,7 @@ class ThumbnailStudioService:
         style: str,
         index: int,
         sketch_b64: str | None,
+        thumbnail_text: str | None = None,
     ) -> str:
         """Dispatch to the Huggingface image generation service."""
         try:
@@ -119,9 +123,26 @@ class ThumbnailStudioService:
                 style=style,
                 index=index,
             )
-            if image_path and image_path.endswith(".jpg"):
-                return image_path
-            raise RuntimeError("Huggingface returned invalid image path")
+            if not (image_path and image_path.endswith(".jpg")):
+                raise RuntimeError("Huggingface returned invalid image path")
+
+            from pathlib import Path
+            from PIL import Image
+            filename = Path(image_path).name
+            actual_path = self.settings.output_dir / filename
+            
+            if actual_path.exists():
+                style_preset = self.style_service.get_style(style)
+                def process_image():
+                    with Image.open(actual_path) as img:
+                        processed = self.postprocessor.finalize(img, style_preset, enhance_image=True)
+                        if thumbnail_text:
+                            processed = self.overlay_service.apply(processed, thumbnail_text, style_preset)
+                        processed.save(actual_path, "JPEG", quality=self.settings.jpeg_quality)
+
+                await asyncio.to_thread(process_image)
+
+            return image_path
         except Exception as exc:
             logger.warning(
                 "Huggingface failed for variation %d: %s", index, exc
