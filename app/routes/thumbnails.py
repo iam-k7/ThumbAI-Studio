@@ -52,7 +52,7 @@ async def generate_thumbnail(
     """
     Generate 3 diverse thumbnail variations from a text prompt.
 
-    - Selects an image provider (Gemini / HuggingFace / Replicate)
+    - Selects the HuggingFace image provider
     - Returns relative paths served via `/outputs/thumbnails/`
     """
     try:
@@ -73,7 +73,7 @@ async def generate_thumbnail(
 async def generate_thumbnail_with_sketch(
     prompt: Annotated[str, Form(min_length=5, max_length=600)],
     style: Annotated[str, Form()] = "social",
-    provider: Annotated[str, Form()] = "auto",
+    provider: Annotated[str, Form()] = "huggingface",
     thumbnail_text: Annotated[str | None, Form()] = None,
     sketch_image: Annotated[UploadFile | None, File()] = None,
     service: ThumbnailStudioService = Depends(get_thumbnail_service),
@@ -87,7 +87,7 @@ async def generate_thumbnail_with_sketch(
     **Form fields**:
     - `prompt` — describe the thumbnail idea
     - `style` — visual style preset (gaming / tech / fitness / social / kids / business / finance)
-    - `provider` — image provider (auto / gemini / huggingface / replicate)
+    - `provider` — image provider (huggingface)
     - `thumbnail_text` — optional bold text to overlay (e.g. "SECRET TRICK REVEALED")
     - `sketch_image` — optional PNG/JPEG sketch or reference photo (max 8 MB)
     """

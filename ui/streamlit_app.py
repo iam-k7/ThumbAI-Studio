@@ -40,12 +40,7 @@ STYLE_EMOJIS = {
     "finance": "💰",
 }
 
-PROVIDER_OPTIONS = {
-    "auto": "⚡ Auto (Smart Fallback)",
-    "gemini": "✨ Gemini (Google Imagen)",
-    "huggingface": "🤗 HuggingFace (FLUX)",
-    "replicate": "🔁 Replicate (SDXL)",
-}
+
 
 VARIATION_LABELS = [
     "🔍 Close-Up Face",
@@ -61,273 +56,287 @@ def inject_styles() -> None:
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
 
-        /* ── Base ── */
+        /* ── Base & Variables ── */
+        :root {
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --secondary: #ec4899;
+            --accent: #06b6d4;
+            --bg-dark: #030712;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+        }
+
         .stApp {
-            background:
-                radial-gradient(ellipse at 0% 0%, rgba(99,102,241,0.15) 0%, transparent 50%),
-                radial-gradient(ellipse at 100% 0%, rgba(139,92,246,0.12) 0%, transparent 45%),
-                radial-gradient(ellipse at 50% 100%, rgba(6,182,212,0.08) 0%, transparent 50%),
-                linear-gradient(180deg, #060b14 0%, #080d1a 50%, #0a1020 100%);
-            color: #e8eaf6;
-            font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(139, 92, 246, 0.15), transparent),
+                radial-gradient(ellipse 80% 50% at 80% 120%, rgba(236, 72, 153, 0.1), transparent),
+                radial-gradient(circle at 15% 50%, rgba(6, 182, 212, 0.05), transparent);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            background-attachment: fixed;
         }
 
         /* ── Main header ── */
         .thumb-header {
-            padding: 2rem 2.4rem 1.6rem;
-            border-radius: 24px;
-            background: linear-gradient(135deg,
-                rgba(15,20,40,0.95) 0%,
-                rgba(20,28,55,0.90) 100%);
-            border: 1px solid rgba(99,102,241,0.3);
+            padding: 3rem;
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.8) 100%);
+            border: 1px solid var(--border-glass);
             box-shadow:
-                0 0 40px rgba(99,102,241,0.08),
-                0 24px 60px rgba(0,0,0,0.5);
-            margin-bottom: 1.8rem;
+                0 30px 60px -10px rgba(0,0,0,0.5),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            margin-bottom: 2rem;
             position: relative;
             overflow: hidden;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
         }
         .thumb-header::before {
             content: '';
             position: absolute;
-            top: -60px; left: -60px;
-            width: 220px; height: 220px;
-            background: radial-gradient(circle, rgba(99,102,241,0.2), transparent 70%);
+            top: -50%; left: -10%;
+            width: 120%; height: 200%;
+            background: linear-gradient(
+                45deg, 
+                transparent, 
+                rgba(139, 92, 246, 0.03) 40%, 
+                rgba(236, 72, 153, 0.03) 60%, 
+                transparent
+            );
+            animation: rotateBg 15s linear infinite;
+            z-index: 0;
             pointer-events: none;
         }
+        @keyframes rotateBg {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .thumb-header > * { position: relative; z-index: 1; }
         .thumb-title {
-            font-family: 'Archivo Black', sans-serif;
-            font-size: 2.6rem;
-            line-height: 1.05;
-            background: linear-gradient(135deg, #a5b4fc 0%, #818cf8 40%, #6366f1 100%);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 3.5rem;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            background: linear-gradient(135deg, #f8fafc 0%, #c084fc 50%, #ec4899 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-            margin-bottom: 0.5rem;
+            margin-bottom: 1rem;
         }
         .thumb-subtitle {
-            color: #94a3b8;
-            font-size: 1.05rem;
-            line-height: 1.6;
-            max-width: 56rem;
+            color: var(--text-sub);
+            font-size: 1.15rem;
+            line-height: 1.7;
+            max-width: 60rem;
+            font-weight: 400;
         }
         .thumb-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            background: rgba(99,102,241,0.2);
-            border: 1px solid rgba(99,102,241,0.4);
-            border-radius: 100px;
-            font-size: 0.75rem;
-            color: #a5b4fc;
-            margin-top: 0.8rem;
-            letter-spacing: 0.04em;
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 16px;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #c4b5fd;
+            margin-top: 1.5rem;
+            letter-spacing: 0.02em;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
         }
 
-        /* ── Section cards ── */
-        .section-card {
-            background: rgba(15,20,40,0.85);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-radius: 18px;
-            padding: 1.4rem 1.6rem;
-            margin-bottom: 1.2rem;
-            backdrop-filter: blur(12px);
-        }
+        /* ── Typography & Labels ── */
         .section-label {
-            font-size: 0.72rem;
-            font-weight: 600;
-            letter-spacing: 0.1em;
-            color: #64748b;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            color: var(--text-sub);
             text-transform: uppercase;
-            margin-bottom: 0.8rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-label::before {
+            content: '';
+            display: block;
+            width: 8px; height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary);
         }
 
         /* ── Style chips ── */
         .style-chips {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 0.4rem;
+            gap: 10px;
+            margin-bottom: 0.5rem;
         }
-        .chip {
-            padding: 6px 16px;
-            border-radius: 100px;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: rgba(255,255,255,0.04);
-            color: #94a3b8;
-            font-size: 0.82rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
+        div[data-testid="stColumn"] > div > div > div > button.stButton > button {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            border-radius: 100px !important;
+            padding: 8px 16px !important;
+            background: rgba(255, 255, 255, 0.03) !important;
+            border: 1px solid var(--border-glass) !important;
+            color: var(--text-sub) !important;
+            font-weight: 500 !important;
         }
-        .chip:hover { background: rgba(99,102,241,0.15); border-color: rgba(99,102,241,0.4); color: #a5b4fc; }
-        .chip.active {
-            background: linear-gradient(135deg, rgba(99,102,241,0.35), rgba(139,92,246,0.35));
-            border-color: rgba(99,102,241,0.7);
-            color: #c7d2fe;
-            box-shadow: 0 0 12px rgba(99,102,241,0.2);
-        }
-
-        /* ── Provider pills ── */
-        .provider-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-        }
-        .provider-pill {
-            padding: 10px 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(255,255,255,0.03);
-            color: #94a3b8;
-            font-size: 0.82rem;
-            text-align: center;
-            cursor: pointer;
-        }
-        .provider-pill.active {
-            background: rgba(6,182,212,0.15);
-            border-color: rgba(6,182,212,0.5);
-            color: #67e8f9;
+        div[data-testid="stColumn"] > div > div > div > button.stButton > button:hover {
+            border-color: rgba(139, 92, 246, 0.5) !important;
+            background: rgba(139, 92, 246, 0.1) !important;
+            color: #fff !important;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -10px rgba(139, 92, 246, 0.4);
         }
 
+        /* ── Input Elements ── */
+        .stTextArea textarea, .stTextInput input, .stSelectbox > div > div {
+            background: rgba(15, 23, 42, 0.6) !important;
+            border: 1px solid var(--border-glass) !important;
+            border-radius: 16px !important;
+            color: #f1f5f9 !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 1rem !important;
+            padding: 0.8rem 1rem !important;
+            transition: all 0.3s ease !important;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1) !important;
+        }
+        .stTextArea textarea:focus, .stTextInput input:focus, .stSelectbox > div > div:focus {
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.15) !important;
+            background: rgba(15, 23, 42, 0.9) !important;
+        }
+        
         /* ── Drop zone ── */
-        .drop-zone {
-            border: 2px dashed rgba(99,102,241,0.35);
-            border-radius: 16px;
-            padding: 2rem;
+        [data-testid="stFileUploaderDropzone"], .drop-zone {
+            background: rgba(15, 23, 42, 0.4) !important;
+            border: 2px dashed rgba(139, 92, 246, 0.3) !important;
+            border-radius: 20px !important;
+            padding: 2.5rem !important;
             text-align: center;
-            color: #64748b;
-            font-size: 0.9rem;
-            background: rgba(99,102,241,0.04);
-            transition: all 0.3s ease;
+            color: var(--text-sub);
+            transition: all 0.3s ease !important;
+            backdrop-filter: blur(10px);
         }
-        .drop-zone:hover {
-            border-color: rgba(99,102,241,0.6);
-            background: rgba(99,102,241,0.08);
-            color: #94a3b8;
-        }
-        .drop-zone-icon { font-size: 2rem; margin-bottom: 0.5rem; }
-
-        /* ── Result cards ── */
-        .result-card {
-            position: relative;
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(15,20,40,0.9);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-        .result-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 30px rgba(99,102,241,0.15);
-        }
-        .variation-badge {
-            position: absolute;
-            top: 10px; left: 10px;
-            padding: 4px 10px;
-            background: rgba(0,0,0,0.75);
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 100px;
-            font-size: 0.72rem;
-            color: #e2e8f0;
-            backdrop-filter: blur(8px);
-            z-index: 10;
+        [data-testid="stFileUploaderDropzone"]:hover, .drop-zone:hover {
+            border-color: var(--primary) !important;
+            background: rgba(139, 92, 246, 0.05) !important;
+            transform: scale(1.01);
         }
 
-        /* ── Generate button ── */
-        .stButton > button {
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
+        /* ── Generate Button (Pulsing Gradient) ── */
+        div[data-testid="stHorizontalBlock"] > div:nth-child(2) > div > div > button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%) !important;
             color: white !important;
             border: none !important;
-            border-radius: 14px !important;
-            padding: 0.85rem 2rem !important;
-            font-family: 'Space Grotesk', sans-serif !important;
+            border-radius: 100px !important;
+            padding: 1rem 2rem !important;
+            font-family: 'Outfit', sans-serif !important;
             font-weight: 700 !important;
-            font-size: 1rem !important;
-            letter-spacing: 0.02em !important;
-            transition: all 0.2s ease !important;
-            box-shadow: 0 4px 20px rgba(99,102,241,0.35) !important;
-            width: 100% !important;
+            font-size: 1.1rem !important;
+            letter-spacing: 0.03em !important;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            box-shadow: 0 10px 30px -10px rgba(236, 72, 153, 0.6) !important;
+            position: relative;
+            overflow: hidden;
         }
-        .stButton > button:hover {
-            transform: translateY(-2px) !important;
-            box-shadow: 0 8px 30px rgba(99,102,241,0.5) !important;
+        div[data-testid="stHorizontalBlock"] > div:nth-child(2) > div > div > button::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 50%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.3), transparent);
+            transform: skewX(-20deg);
+            animation: shine 3s infinite;
         }
-
-        /* ── Text inputs ── */
-        .stTextArea textarea, .stTextInput input {
-            background: rgba(255,255,255,0.04) !important;
-            border: 1px solid rgba(255,255,255,0.10) !important;
-            border-radius: 12px !important;
-            color: #e8eaf6 !important;
-            font-family: 'Space Grotesk', sans-serif !important;
+        @keyframes shine {
+            0% { left: -100%; }
+            20% { left: 200%; }
+            100% { left: 200%; }
         }
-        .stTextArea textarea:focus, .stTextInput input:focus {
-            border-color: rgba(99,102,241,0.6) !important;
-            box-shadow: 0 0 0 3px rgba(99,102,241,0.15) !important;
-        }
-
-        /* ── Tabs ── */
-        .stTabs [data-baseweb="tab-list"] {
-            background: rgba(15,20,40,0.85) !important;
-            border-radius: 12px !important;
-            padding: 4px !important;
-            gap: 4px !important;
-            border: 1px solid rgba(255,255,255,0.07) !important;
-        }
-        .stTabs [data-baseweb="tab"] {
-            border-radius: 8px !important;
-            color: #64748b !important;
-        }
-        .stTabs [aria-selected="true"] {
-            background: rgba(99,102,241,0.25) !important;
-            color: #a5b4fc !important;
+        div[data-testid="stHorizontalBlock"] > div:nth-child(2) > div > div > button:hover {
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 15px 40px -10px rgba(139, 92, 246, 0.8) !important;
         }
 
-        /* ── Selectbox ── */
-        .stSelectbox > div > div {
-            background: rgba(255,255,255,0.04) !important;
-            border: 1px solid rgba(255,255,255,0.10) !important;
-            border-radius: 12px !important;
-            color: #e8eaf6 !important;
+        /* ── Result Cards ── */
+        .variation-badge {
+            position: absolute;
+            top: 15px; left: 15px;
+            padding: 6px 14px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            color: #f8fafc;
+            backdrop-filter: blur(12px);
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        div[data-testid="stImage"] img {
+            border-radius: 16px;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s ease;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        div[data-testid="stImage"] img:hover {
+            transform: scale(1.03) translateY(-5px);
+            box-shadow: 0 20px 40px -10px rgba(139, 92, 246, 0.3);
+            border-color: rgba(139, 92, 246, 0.4);
         }
 
         /* ── Sidebar ── */
         [data-testid="stSidebar"] {
-            background: rgba(6,9,20,0.95) !important;
-            border-right: 1px solid rgba(255,255,255,0.06) !important;
+            background: rgba(3, 7, 18, 0.95) !important;
+            border-right: 1px solid var(--border-glass) !important;
         }
         .history-item {
-            padding: 0.7rem 0.8rem;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.06);
-            background: rgba(255,255,255,0.03);
-            margin-bottom: 0.6rem;
-            cursor: pointer;
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.04);
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.3) 0%, rgba(15, 23, 42, 0.5) 100%);
+            margin-bottom: 0.8rem;
             transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
         }
         .history-item:hover {
-            background: rgba(99,102,241,0.12);
-            border-color: rgba(99,102,241,0.3);
+            background: rgba(139, 92, 246, 0.1);
+            border-color: rgba(139, 92, 246, 0.3);
+            transform: translateX(4px);
         }
-        .history-time { font-size: 0.68rem; color: #475569; margin-bottom: 2px; }
-        .history-prompt { font-size: 0.8rem; color: #94a3b8; }
-        .history-meta { font-size: 0.7rem; color: #6366f1; margin-top: 2px; }
+        .history-time { font-family: 'Outfit', sans-serif; font-size: 0.75rem; color: var(--text-sub); font-weight: 600; }
+        .history-prompt { font-size: 0.85rem; color: #e2e8f0; margin: 4px 0; line-height: 1.4; }
+        .history-meta { font-size: 0.75rem; color: var(--primary); font-family: 'Outfit', sans-serif; font-weight: 500; }
 
-        /* ── Alerts ── */
-        .stAlert { border-radius: 12px !important; }
-
-        /* ── Spinner ── */
-        .stSpinner { color: #6366f1 !important; }
-
-        /* ── Dividers ── */
-        hr { border-color: rgba(255,255,255,0.06) !important; }
-
-        /* ── File uploader ── */
-        [data-testid="stFileUploaderDropzone"] {
-            background: rgba(99,102,241,0.05) !important;
-            border: 2px dashed rgba(99,102,241,0.35) !important;
-            border-radius: 16px !important;
+        /* ── Tabs ── */
+        .stTabs [data-baseweb="tab-list"] {
+            background: rgba(15, 23, 42, 0.6) !important;
+            border-radius: 14px !important;
+            padding: 6px !important;
+            border: 1px solid var(--border-glass) !important;
+        }
+        .stTabs [data-baseweb="tab"] {
+            border-radius: 10px !important;
+            color: var(--text-sub) !important;
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 500 !important;
+        }
+        .stTabs [aria-selected="true"] {
+            background: var(--primary) !important;
+            color: #fff !important;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3) !important;
         }
         </style>
         """,
@@ -414,8 +423,6 @@ def init_session() -> None:
         st.session_state.history = []          # list of history dicts
     if "selected_style" not in st.session_state:
         st.session_state.selected_style = "social"
-    if "selected_provider" not in st.session_state:
-        st.session_state.selected_provider = "auto"
 
 
 # ── Sidebar: History ────────────────────────────────────────────────────────────
@@ -488,8 +495,6 @@ def render_header(backend_ok: bool) -> None:
                 composition tailored exactly to your content.
             </div>
             <div>
-                <span class="thumb-badge">✦ Gemini 2.0 &nbsp;·&nbsp; FLUX.1 &nbsp;·&nbsp; SDXL</span>
-                &nbsp;
                 <span style="font-size:0.75rem;color:{status_color};padding:4px 10px;
                 background:rgba(255,255,255,0.05);border-radius:100px;border:1px solid {status_color}40">
                 ● {status_text}
@@ -516,78 +521,10 @@ def render_style_chips() -> str:
     return st.session_state.selected_style
 
 
-# ── Provider selector ───────────────────────────────────────────────────────────
-
-def render_provider_selector() -> str:
-    st.markdown(
-        "<div class='section-label' style='margin-top:1rem'>Image Provider</div>",
-        unsafe_allow_html=True,
-    )
-    provider = st.selectbox(
-        label="Provider",
-        options=list(PROVIDER_OPTIONS.keys()),
-        format_func=lambda k: PROVIDER_OPTIONS[k],
-        index=list(PROVIDER_OPTIONS.keys()).index(st.session_state.selected_provider),
-        label_visibility="collapsed",
-        key="provider_select",
-    )
-    st.session_state.selected_provider = provider
-    return provider
 
 
-# ── Sketch / camera input ───────────────────────────────────────────────────────
 
-def render_sketch_input() -> tuple[bytes | None, str | None]:
-    """Returns (image_bytes, filename) or (None, None)."""
-    upload_tab, camera_tab = st.tabs(["📁 Upload Sketch / Photo", "📷 Camera Capture"])
 
-    sketch_bytes: bytes | None = None
-    sketch_name: str | None = None
-
-    with upload_tab:
-        st.markdown(
-            """
-            <div class="drop-zone">
-                <div class="drop-zone-icon">🖼️</div>
-                <strong>Drag & drop your sketch or reference photo here</strong><br>
-                <span style="font-size:0.8rem">PNG, JPG, JPEG · Max 8 MB · Optional</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        uploaded = st.file_uploader(
-            label="Upload sketch or reference image",
-            type=["png", "jpg", "jpeg", "webp"],
-            accept_multiple_files=False,
-            label_visibility="collapsed",
-            key="sketch_uploader",
-        )
-        if uploaded is not None:
-            sketch_bytes = uploaded.read()
-            sketch_name = uploaded.name
-            st.image(
-                sketch_bytes,
-                caption=f"✅ Reference loaded: {uploaded.name}",
-                use_container_width=True,
-            )
-
-    with camera_tab:
-        st.markdown(
-            "<p style='color:#64748b;font-size:0.875rem;margin-bottom:0.5rem'>"
-            "📸 Take a photo with your webcam or phone camera to use as a composition reference.</p>",
-            unsafe_allow_html=True,
-        )
-        camera_image = st.camera_input(
-            label="Capture reference photo",
-            label_visibility="collapsed",
-            key="camera_capture",
-        )
-        if camera_image is not None and sketch_bytes is None:
-            sketch_bytes = camera_image.read()
-            sketch_name = "camera_capture.jpg"
-            st.success("✅ Photo captured! It will guide the thumbnail composition.")
-
-    return sketch_bytes, sketch_name
 
 
 # ── Result display ──────────────────────────────────────────────────────────────
@@ -699,33 +636,19 @@ def main() -> None:
         # Style chips
         selected_style = render_style_chips()
 
-        # Two columns: provider + overlay text
-        col_a, col_b = st.columns([1, 1])
-        with col_a:
-            selected_provider = render_provider_selector()
-        with col_b:
-            st.markdown(
-                "<div class='section-label' style='margin-top:1rem'>Overlay Text (Optional)</div>",
-                unsafe_allow_html=True,
-            )
-            overlay_text = st.text_input(
-                label="Overlay text",
-                placeholder="e.g.  SECRET REVEALED  •  INSANE TRICK  •  YOU WON'T BELIEVE THIS",
-                max_chars=80,
-                label_visibility="collapsed",
-                key="overlay_text",
-            )
-
-    # ── Sketch / camera section ──────────────────────────────────────────────────
-    with st.expander("🖼️ Add Sketch or Photo Reference (optional)", expanded=False):
         st.markdown(
-            "<p style='color:#64748b;font-size:0.88rem;margin-bottom:1rem'>"
-            "Upload a sketch, wireframe, or reference photo to guide the thumbnail's "
-            "composition, pose, and visual style. The AI will preserve your intent while "
-            "enhancing realism and cinematic quality.</p>",
+            "<div class='section-label' style='margin-top:1rem'>Overlay Text (Optional)</div>",
             unsafe_allow_html=True,
         )
-        sketch_bytes, sketch_name = render_sketch_input()
+        overlay_text = st.text_input(
+            label="Overlay text",
+            placeholder="e.g.  SECRET REVEALED  •  INSANE TRICK  •  YOU WON'T BELIEVE THIS",
+            max_chars=80,
+            label_visibility="collapsed",
+            key="overlay_text",
+        )
+
+
 
     # ── Generate button ──────────────────────────────────────────────────────────
     st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
@@ -769,26 +692,16 @@ def main() -> None:
         return
 
     # Call API
-    with st.spinner(f"🎨 Generating 3 thumbnail variations via **{selected_provider}**…"):
+    with st.spinner(f"🎨 Generating 3 thumbnail variations via **Fast Image Engine**…"):
         try:
-            if sketch_bytes:
-                result = call_upload_api(
-                    prompt=prompt.strip(),
-                    style=selected_style,
-                    provider=selected_provider,
-                    thumbnail_text=overlay_text.strip() or None,
-                    sketch_bytes=sketch_bytes,
-                    sketch_name=sketch_name,
-                )
-            else:
-                payload: dict = {
-                    "prompt": prompt.strip(),
-                    "style": selected_style,
-                    "provider": selected_provider,
-                }
-                if overlay_text.strip():
-                    payload["thumbnail_text"] = overlay_text.strip()
-                result = call_json_api(payload)
+            payload: dict = {
+                "prompt": prompt.strip(),
+                "style": selected_style,
+                "provider": "huggingface",
+            }
+            if overlay_text.strip():
+                payload["thumbnail_text"] = overlay_text.strip()
+            result = call_json_api(payload)
 
         except Exception as exc:
             st.error(fmt_error(exc))

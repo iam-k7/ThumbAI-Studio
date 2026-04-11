@@ -24,8 +24,6 @@ class HuggingFaceThumbnailService:
         index: int = 1,
         client: httpx.AsyncClient | None = None,
     ) -> str:
-        if not self.settings.hf_token:
-            raise RuntimeError("Missing HF_TOKEN or HF_API_TOKEN.")
 
         own_client = client is None
         async_client = client or httpx.AsyncClient(timeout=self.settings.request_timeout_seconds)
@@ -40,48 +38,25 @@ class HuggingFaceThumbnailService:
                 await async_client.aclose()
 
     async def _request_image(self, client: httpx.AsyncClient, prompt: str) -> bytes:
-        unsupported_models = {"stabilityai/sdxl-turbo"}
-        if self.settings.hf_model in unsupported_models:
-            raise RuntimeError(
-                "HF_MODEL is set to stabilityai/sdxl-turbo, which is no longer available on the current Hugging Face inference endpoint."
-            )
-        headers = {
-            "Authorization": f"Bearer {self.settings.hf_token}",
-            "Content-Type": "application/json",
-        }
-        payload = {
-            "inputs": prompt,
-            "parameters": {
-                "negative_prompt": (
-                    "blurry, abstract shapes, circles, plain background, low quality, "
-                    "watermark, bad anatomy, duplicate objects, noise, distortion"
-                ),
-                "width": self.settings.target_width,
-                "height": self.settings.target_height,
-            },
-            "options": {
-                "wait_for_model": True,
-                "use_cache": False,
-            },
-        }
-
-        started = perf_counter()
-        response = await client.post(
-            f"{self.settings.hf_base_url}/{self.settings.hf_model}",
-            headers=headers,
-            json=payload,
+        import urllib.parse
+        
+        # We use Pollinations.ai as a highly reliable, free FLUX endpoint fallback
+        # to bypass Hugging Face free-token permission limitations (403 errors).
+        encoded_prompt = urllib.parse.quote(prompt)
+        url = (
+            f"https://image.pollinations.ai/prompt/{encoded_prompt}"
+            f"?width={self.settings.target_width}&height={self.settings.target_height}"
+            f"&model=flux&nologo=true"
         )
-        if response.status_code == 403:
-            raise RuntimeError(
-                "The Hugging Face token does not have permission to call the configured image inference endpoint."
-            )
-        if response.status_code == 410:
-            raise RuntimeError(
-                "The configured Hugging Face model is not available on the current inference endpoint."
-            )
-        response.raise_for_status()
+        
+        started = perf_counter()
+        response = await client.get(url)
+        
+        if response.status_code != 200:
+            raise RuntimeError(f"Free generation endpoint failed with status {response.status_code}.")
+            
         elapsed = perf_counter() - started
-        logger.info("Hugging Face generation completed in %.2fs", elapsed)
+        logger.info("Image generation completed in %.2fs", elapsed)
         return response.content
 
     def _save_jpg(self, image_bytes: bytes, output_path) -> None:

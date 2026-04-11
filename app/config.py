@@ -6,7 +6,7 @@ from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Valid AI providers accepted by the API
-VALID_PROVIDERS: frozenset[str] = frozenset({"auto", "gemini", "huggingface", "replicate"})
+VALID_PROVIDERS: frozenset[str] = frozenset({"huggingface"})
 
 
 class Settings(BaseSettings):
@@ -16,18 +16,13 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("APP_NAME", "AI_THUMBNAIL_APP_NAME"),
     )
 
-    # ── Gemini (text prompt optimizer + image generation) ─────────────────────
+    # ── Gemini (text prompt optimizer) ─────────────────────
     gemini_api_key: str | None = Field(
         default=None,
         validation_alias=AliasChoices("GEMINI_API_KEY", "AI_THUMBNAIL_GEMINI_API_KEY"),
     )
     # Text model for prompt generation
-    gemini_model: str = Field(default="gemini-2.0-flash")
-    # Image generation model
-    gemini_image_model: str = Field(
-        default="imagen-3.0-generate-002",
-        validation_alias=AliasChoices("GEMINI_IMAGE_MODEL", "AI_THUMBNAIL_GEMINI_IMAGE_MODEL"),
-    )
+    gemini_model: str = Field(default="gemini-2.5-flash")
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
 
     # ── Hugging Face ───────────────────────────────────────────────────────────
@@ -39,22 +34,11 @@ class Settings(BaseSettings):
         default="black-forest-labs/FLUX.1-schnell",
         validation_alias=AliasChoices("HF_MODEL", "AI_THUMBNAIL_HF_MODEL"),
     )
-    hf_base_url: str = "https://api-inference.huggingface.co/models"
-
-    # ── Replicate ──────────────────────────────────────────────────────────────
-    replicate_api_token: str | None = Field(
-        default=None,
-        validation_alias=AliasChoices("REPLICATE_API_TOKEN", "AI_THUMBNAIL_REPLICATE_API_TOKEN"),
-    )
-    replicate_model: str = Field(
-        default="stability-ai/sdxl",
-        validation_alias=AliasChoices("REPLICATE_MODEL", "AI_THUMBNAIL_REPLICATE_MODEL"),
-    )
-    replicate_base_url: str = "https://api.replicate.com/v1"
+    hf_base_url: str = "https://router.huggingface.co/hf-inference/models"
 
     # ── Provider routing ───────────────────────────────────────────────────────
     ai_provider: str = Field(
-        default="auto",
+        default="huggingface",
         validation_alias=AliasChoices("AI_PROVIDER", "AI_THUMBNAIL_AI_PROVIDER"),
     )
 
@@ -96,12 +80,9 @@ class Settings(BaseSettings):
     @field_validator(
         "app_name",
         "gemini_model",
-        "gemini_image_model",
         "gemini_base_url",
         "hf_model",
         "hf_base_url",
-        "replicate_model",
-        "replicate_base_url",
         "ai_provider",
         mode="before",
     )

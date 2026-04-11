@@ -8,7 +8,7 @@ class GenerateThumbnailRequest(BaseModel):
 
     prompt: str = Field(
         min_length=5,
-        max_length=600,
+        max_length=2000,
         description="Describe the thumbnail idea (topic, emotion, story).",
     )
     style: str = Field(
@@ -17,9 +17,9 @@ class GenerateThumbnailRequest(BaseModel):
         max_length=32,
         description="Visual style preset: gaming, tech, fitness, social, kids, business, finance.",
     )
-    provider: Literal["auto", "gemini", "huggingface", "replicate"] = Field(
-        default="auto",
-        description="Image generation provider. 'auto' tries providers in priority order.",
+    provider: Literal["huggingface"] = Field(
+        default="huggingface",
+        description="Image generation provider.",
     )
     # Optional base64-encoded sketch or reference photo for composition guidance
     sketch_b64: str | None = Field(

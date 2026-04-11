@@ -16,17 +16,15 @@ from typing import Literal
 
 from app.config import Settings
 from app.schemas.thumbnail import GenerateThumbnailRequest, GenerateThumbnailResponse
-from app.services.gemini_image_service import GeminiImageService
 from app.services.gemini_service import GeminiPromptService
 from app.services.huggingface_service import HuggingFaceThumbnailService
 from app.services.overlay_service import TextOverlayService
 from app.services.postprocess_service import PostProcessingService
-from app.services.replicate_service import ReplicateThumbnailService
 from app.services.style_service import StylePreset, StyleService
 
 logger = logging.getLogger(__name__)
 
-Provider = Literal["gemini", "huggingface", "replicate"]
+Provider = Literal["huggingface"]
 
 
 class ThumbnailStudioService:
@@ -36,9 +34,7 @@ class ThumbnailStudioService:
         self.settings = settings
         self.style_service = StyleService()
         self.prompt_optimizer = GeminiPromptService(settings, self.style_service)
-        self.gemini_image_service = GeminiImageService(settings)
         self.huggingface_service = HuggingFaceThumbnailService(settings)
-        self.replicate_service = ReplicateThumbnailService(settings)
         self.postprocessor = PostProcessingService(settings)
         self.overlay_service = TextOverlayService(settings)
 
@@ -63,20 +59,16 @@ class ThumbnailStudioService:
             sketch_b64=request.sketch_b64,
         )
 
-        # Determine provider order for this request
-        provider_order = self._resolve_provider_order(request.provider)
-
+        # Provider is now solely huggingface
         images: list[str] = []
         failures: list[str] = []
-        provider_used = "unknown"
 
         # Step 2: Generate each variation concurrently (up to max_variations)
         tasks = [
-            self._generate_with_fallback(
+            self._call_provider(
                 prompt=prompt,
-                style=style_preset,
+                style=style_preset.name,
                 index=idx,
-                provider_order=provider_order,
                 sketch_b64=request.sketch_b64,
             )
             for idx, prompt in enumerate(prompt_result.prompts[: self.settings.max_variations], start=1)
@@ -87,9 +79,8 @@ class ThumbnailStudioService:
             if isinstance(result, Exception):
                 failures.append(str(result))
             else:
-                image_path, used_provider = result
+                image_path = result
                 images.append(image_path)
-                provider_used = used_provider  # last successful
 
         if not images:
             summary = failures[0] if failures else "No thumbnails were generated."
@@ -108,107 +99,46 @@ class ThumbnailStudioService:
 
         return GenerateThumbnailResponse(
             images=images,
-            provider_used=provider_used,
+            provider_used="huggingface",
             prompt_provider=prompt_result.provider,
             warnings=all_warnings,
         )
 
     # ── Private helpers ─────────────────────────────────────────────────────────
 
-    async def _generate_with_fallback(
-        self,
-        prompt: str,
-        style: StylePreset,
-        index: int,
-        provider_order: list[Provider],
-        sketch_b64: str | None,
-    ) -> tuple[str, str]:
-        """
-        Try each provider in order and return the first successful image path
-        along with the name of the provider that succeeded.
-        """
-        provider_errors: list[str] = []
-
-        for provider in provider_order:
-            try:
-                image_path = await self._call_provider(
-                    provider=provider,
-                    prompt=prompt,
-                    style=style.name,
-                    index=index,
-                    sketch_b64=sketch_b64,
-                )
-                if image_path and image_path.endswith(".jpg"):
-                    return image_path, provider
-                provider_errors.append(f"{provider}: returned invalid image path")
-            except Exception as exc:
-                logger.warning(
-                    "Provider '%s' failed for variation %d: %s", provider, index, exc
-                )
-                provider_errors.append(f"{provider}: {exc}")
-
-        raise RuntimeError(
-            "All providers failed for variation "
-            f"{index}. Details: {' | '.join(provider_errors)}"
-        )
-
     async def _call_provider(
         self,
-        provider: Provider,
         prompt: str,
         style: str,
         index: int,
         sketch_b64: str | None,
     ) -> str:
-        """Dispatch to the correct image generation service."""
-        if provider == "gemini":
-            return await self.gemini_image_service.generate_thumbnail(
-                prompt=prompt,
-                style=style,
-                index=index,
-                sketch_b64=sketch_b64,
-            )
-        if provider == "huggingface":
-            return await self.huggingface_service.generate_thumbnail(
+        """Dispatch to the Huggingface image generation service."""
+        try:
+            image_path = await self.huggingface_service.generate_thumbnail(
                 prompt=prompt,
                 style=style,
                 index=index,
             )
-        if provider == "replicate":
-            return await self.replicate_service.generate_thumbnail(
-                prompt=prompt,
-                style=style,
-                index=index,
+            if image_path and image_path.endswith(".jpg"):
+                return image_path
+            raise RuntimeError("Huggingface returned invalid image path")
+        except Exception as exc:
+            logger.warning(
+                "Huggingface failed for variation %d: %s", index, exc
             )
-        raise ValueError(f"Unknown provider: {provider!r}")
+            error_str = str(exc)
+            clean_msg = error_str
+            
+            if "402 Payment Required" in error_str:
+                clean_msg = "Out of credits / Payment required"
+            elif "404 Not Found" in error_str:
+                clean_msg = "Model access denied or endpoint not found"
+            elif "410" in error_str or "no longer available" in error_str:
+                clean_msg = "Model is not available on the free inference API"
+            elif "429 Too Many Requests" in error_str or "rate limit" in error_str.lower():
+                clean_msg = "API rate limit reached"
+            elif "unauthorized" in error_str.lower() or "401" in error_str:
+                clean_msg = "Invalid API key"
 
-    def _resolve_provider_order(self, request_provider: str) -> list[Provider]:
-        """
-        Determine provider attempt order.
-
-        - Explicit provider ("gemini" / "huggingface" / "replicate"): use only that.
-        - "auto": use settings.ai_provider if set, else try all in priority order.
-        """
-        if request_provider != "auto":
-            return [request_provider]  # type: ignore[list-item]
-
-        # Respect the global AI_PROVIDER setting
-        cfg = self.settings.ai_provider
-        if cfg == "gemini":
-            return ["gemini"]
-        if cfg == "huggingface":
-            return ["huggingface"]
-        if cfg == "replicate":
-            return ["replicate"]
-
-        # True auto fallback: prefer Gemini if key is set, then HF, then Replicate
-        order: list[Provider] = []
-        if self.settings.gemini_api_key:
-            order.append("gemini")
-        if self.settings.hf_token:
-            order.append("huggingface")
-        if self.settings.replicate_api_token:
-            order.append("replicate")
-
-        # Always have at least one entry to produce a meaningful error
-        return order or ["huggingface", "replicate"]
+            raise RuntimeError(f"Huggingface ({clean_msg})")
